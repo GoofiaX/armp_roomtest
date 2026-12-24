@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="fi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Huonemittauskoe</title>
+<style>
+:root{color-scheme:light;--tape:#ffd21f;--ink:#15130c;--bg:#fff;--line:#d9d5c6;--bad:#c4260b}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,Roboto,sans-serif}
+header{background:var(--tape);padding:24px 20px 0}
+header>*,main{max-width:680px;margin-inline:auto}
+h1{font-size:36px;line-height:1.05;margin:0 0 8px}
+h2{font-size:22px;margin:32px 0 8px}
+header p{margin:0 0 8px}
+header svg{display:block;width:100%;max-height:240px}
+main{padding:20px 20px 60px}
+button{font:600 16px/1.2 system-ui,Roboto,sans-serif;min-height:48px;padding:10px 18px;border:2px solid var(--ink);border-radius:8px;background:#fff;color:var(--ink)}
+button.main{background:var(--ink);color:#fff}
+button:disabled{opacity:.4}
+button:focus-visible,input:focus-visible{outline:3px solid #0a62d0;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+#status{font-weight:600}
+li{margin:6px 0}
+.wall{display:grid;grid-template-columns:3.6em 5.5em minmax(0,1fr) 5.5em;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}
+.wall b,.wall output{font-variant-numeric:tabular-nums}
+.wall output{text-align:right;font-weight:700}
+.head{font-size:14px;font-weight:600}.head span:last-child{text-align:right}
+input{font:16px system-ui,sans-serif;width:100%;min-height:44px;border:2px solid var(--ink);border-radius:6px;padding:6px 8px;background:#fff;color:var(--ink)}
+#sum{background:var(--tape);padding:16px;margin:18px 0;border-radius:8px}
+#sum strong{display:block;font-size:34px;line-height:1.1}
+#plan{width:100%;height:280px;display:block}
+textarea{width:100%;height:220px;font:13px/1.4 monospace}
+.run{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:8px 0}
+.bad{color:var(--bad)}
+#ar{display:none;color:#fff}
+#page:has(+#ar.on){visibility:hidden}
+#ar.on{display:block;position:fixed;inset:0;background:transparent}
+#ar section{position:absolute;left:12px;right:12px;padding:12px 14px;background:rgba(15,14,8,.8);border-radius:12px}
+#top{top:calc(env(safe-area-inset-top,0px) + 12px)}
+#bot{bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
+#top b{font-size:18px}#top p{margin:4px 0 0}
+#live{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+#bot .row{margin:10px 0 0}#bot button{flex:1;border-color:#fff;background:transparent;color:#fff}
+#bot #mark{background:var(--tape);color:var(--ink);border-color:var(--tape);flex:1 0 100%;min-height:60px;font-size:19px}
+#bot [hidden]{display:block!important;visibility:hidden}
+#safe{border:2px solid var(--ink);border-radius:8px;padding:10px 14px;font-weight:600}
+@media(orientation:landscape) and (max-height:500px){#ar #top{right:auto;width:240px}#ar #bot{left:auto;width:260px}#bot button{padding:8px 4px;font-size:14px}#live{font-size:20px}}
+</style></head><body>
+<div id="page">
+<header>
+<h1>Huonemittauskoe</h1>
+<p>Merkitse huoneen nurkat puhelimen kameralla ja vertaa tulosta mittanauhaan.</p>
+<svg viewBox="0 0 640 230" aria-hidden="true"><path d="M150 0V130L490 130V0Z" fill="#fff4bd"/><path d="M0 0H150V130L0 215Z" fill="#f5c100"/><path d="M640 0H490V130L640 215Z" fill="#e6b400"/><path d="M0 230V215L150 130H490L640 215V230Z" fill="#fff"/><path d="M60 230L150 130H490L580 230" fill="none" stroke="#15130c" stroke-width="5"/><g fill="#15130c"><circle cx="150" cy="130" r="11"/><circle cx="490" cy="130" r="11"/></g><text x="320" y="118" text-anchor="middle" font-family="system-ui,sans-serif" font-size="26" font-weight="700" fill="#15130c">A–B</text><g stroke="#15130c" stroke-width="3"><path d="M184 130v12M218 130v12M252 130v12M286 130v12M320 130v18M354 130v12M388 130v12M422 130v12M456 130v12"/></g></svg>
+</header>
+<main>
+<div id="intro">
+<p id="status" role="status">Tarkistetaan puhelimen AR-tukea…</p>
+<p id="safe">Katso eteesi, kun kävelet. Pysähdy ennen kuin tähtäät.</p>
+<div class="row"><button class="main" id="start" disabled>Aloita mittaus</button><button id="demo">Näytä esimerkkitulos</button></div>
+<h2>Näin se tehdään</h2>
+<ol>
+<li>Sytytä valot. Kuvioitu lattia toimii paremmin kuin kiiltävä tai yksivärinen.</li>
+<li>Pidä puhelinta pystyssä, osoita lattiaa ja liikuta puhelinta hitaasti, kunnes lattia löytyy.</li>
+<li>Merkitse nurkat järjestyksessä noin metrin päästä, koska kaukaa tähtääminen lisää virhettä. Paina viimeisen jälkeen Valmis.</li>
+<li>Tähtää uudelleen huoneen oikeaan nurkkaan A ja sitten katon rajaan sen yläpuolella.</li>
+<li>Mittaa mittanauhalla lattiaa pitkin täsmälleen samojen pisteiden välit. Jos huoneessa on jalkalistat, mittaa listan etureunasta etureunaan. Mittaa korkeus nurkan A kohdalta suoraan ylös.</li>
+</ol>
+<p>Kun toistat mittauksen, aloita samasta nurkasta ja kierrä samaan suuntaan.</p>
+<p>Jos nurkka on huonekalun takana, laita näkyvälle kohdalle lattiaan teipinpala ja käytä sitä nurkkana.</p>
+<p>Sivu ei tallenna eikä lähetä kuvaa. Mittaustulokset jäävät tämän selaimen muistiin.</p>
+</div>
+<div id="result" hidden>
+<h2 id="rtitle">Tulos</h2>
+<svg id="plan" role="img" aria-label="Mitattu pohjapiirros"></svg>
+<p id="facts"></p>
+<div class="wall head"><span>Väli</span><span>Puhelin</span><span>Mittanauha, cm</span><span>Ero</span></div>
+<div id="walls"></div>
+<div id="sum"></div>
+<div class="row"><button class="main" id="copy">Kopioi raportti</button><button id="reuse">Käytä edellisen mittauksen mittanauhalukuja</button><button id="again">Uusi mittaus</button></div>
+<p id="copied" role="status"></p>
+<textarea id="report" readonly aria-label="Raportti"></textarea>
+</div>
+<div id="hist" hidden><h2>Aiemmat mittaukset</h2><div id="runs"></div></div>
+</main>
+</div>
+<div id="ar">
+<section id="top"><b id="ttl"></b><p id="msg"></p></section>
+<section id="bot"><div id="live">–</div><div class="row"><button id="mark">Merkitse</button><button id="undo">Kumoa</button><button id="next">Valmis</button><button id="quit">Lopeta</button></div></section>
+</div>
+<script>
+{
+const $=i=>document.getElementById(i), KEY='huonemittaus-1';
+const name=i=>String.fromCharCode(65+i%26);
+const fmt=(m,d=1)=>(m*100).toFixed(d).replace('.',',');
+const hyp=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]);
+const median=a=>{a=[...a].sort((x,y)=>x-y);return a[a.length>>1]};
+const load=()=>{try{const r=JSON.parse(localStorage.getItem(KEY));return Array.isArray(r)?r:[]}catch{return[]}};
+const save=r=>{try{localStorage.setItem(KEY,JSON.stringify(r))}catch{}};
+let S=null, run=null;
+
+/* ---------- AR-tuki ---------- */
+async function check(){
+  const st=$('status');
+  if(!isSecureContext){st.textContent='Sivu pitää avata HTTPS-osoitteesta. AR ei toimi tästä osoitteesta.';return}
+  if(!navigator.xr){st.textContent='Tässä selaimessa ei ole AR-tukea. Avaa sivu Android-puhelimen Chromessa.';return}
+  try{
+    if(await navigator.xr.isSessionSupported('immersive-ar')){st.textContent='Puhelin tukee AR-mittausta.';$('start').disabled=false}
+    else st.textContent='AR ei ole käytettävissä. Päivitä Chrome ja Google Play Services for AR.';
+  }catch(e){st.textContent='AR on estetty tällä sivulla: '+e.message}
+}
+
+/* ---------- Piirto ---------- */
+function painter(gl){
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};
+  const p=gl.createProgram();
+  gl.attachShader(p,sh(gl.VERTEX_SHADER,'attribute vec3 a;uniform mat4 P,V;void main(){gl_Position=P*V*vec4(a,1.);}'));
+  gl.attachShader(p,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform vec4 c;void main(){gl_FragColor=c;}'));
+  gl.linkProgram(p);
+  const b=gl.createBuffer(),a=gl.getAttribLocation(p,'a'),u=n=>gl.getUniformLocation(p,n),uP=u('P'),uV=u('V'),uc=u('c');
+  return{
+    begin(P,V){gl.useProgram(p);gl.uniformMatrix4fv(uP,false,P);gl.uniformMatrix4fv(uV,false,V);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,0,0)},
+    tri(v,c){gl.uniform4fv(uc,c);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,v.length/3)}
+  };
+}
+function ring(c,r0,r1){const v=[],n=28;for(let i=0;i<n;i++){const p=(k,r)=>[c[0]+Math.cos(k/n*6.28319)*r,c[1],c[2]+Math.sin(k/n*6.28319)*r],a=p(i,r0),b=p(i,r1),d=p(i+1,r0),e=p(i+1,r1);v.push(...a,...b,...d,...d,...b,...e)}return v}
+function strip(a,b,w){const l=hyp(a,b)||1,x=-(b[2]-a[2])/l*w,z=(b[0]-a[0])/l*w,p=(q,s)=>[q[0]+x*s,q[1],q[2]+z*s];return[...p(a,-1),...p(a,1),...p(b,-1),...p(b,-1),...p(a,1),...p(b,1)]}
+function post(c,y,w){const v=[];for(const[x,z]of[[w,0],[0,w]]){const p=(s,h)=>[c[0]+x*s,h,c[2]+z*s];v.push(...p(-1,c[1]),...p(1,c[1]),...p(-1,y),...p(-1,y),...p(1,c[1]),...p(1,y))}return v}
+const YEL=[1,.82,.12,1],WHT=[1,1,1,.95],RED=[1,.35,.2,1];
+
+/* ---------- Mittaus ---------- */
+const STEP={
+  floor:['Etsi lattia','Osoita lattiaa ja liikuta puhelinta hitaasti sivusuunnassa. Tarkista, että puhelimen korkeus näyttää oikealta.','Lattia on tässä'],
+  corner:['','Kävele nurkan lähelle katse edessä ja pysähdy. Vie sitten rengas lattian ja seinien nurkkaan ja merkitse.','Merkitse nurkka'],
+  close:['Palaa nurkkaan A','Kävele takaisin katse edessä ja pysähdy. Tähtää huoneen oikeaan nurkkaan A, josta aloitit. Merkki on piilotettu tarkoituksella.','Merkitse A uudelleen'],
+  height:['Huonekorkeus','Seiso noin kahden metrin päässä. Vie pystyviivan pää katon rajaan suoraan merkityn pisteen yläpuolelle.','Merkitse katto']
+};
+const NEAR=.3, level=q=>q[5]>.95;
+function step(n){S.step=n;S.buf=[];S.press=null;S.rej=0;S.dnow=0;ui()}
+function say(x,ms=4000){S.note={x,u:performance.now()+ms};message()}
+function message(){const x=S.note&&performance.now()<S.note.u?S.note.x:S.base;if($('msg').textContent!==x)$('msg').textContent=x}
+function ui(){
+  const s=STEP[S.step],n=S.c.length,low=S.low&&!S.lowAck;
+  $('ttl').textContent=low?'Tarkista lattia':S.step==='corner'?'Nurkka '+name(n):s[0];
+  S.base=low?`Lattia näyttää olevan ${fmt(S.low,0)} cm alempana kuin merkitsit. Merkitse lattia uudelleen, tai jatka, jos lattia oli oikein.`
+    :s[1]+(S.step==='corner'&&n>=3?' Kun kaikki nurkat on merkitty, paina Valmis.':'');
+  $('mark').textContent=s[2];
+  $('undo').textContent=low?'Lattia uudelleen':'Kumoa';
+  $('undo').hidden=S.step==='floor';
+  $('next').hidden=S.step==='floor'||(S.step==='corner'&&n<3);
+  $('next').textContent=S.step==='corner'?'Valmis':'Ohita';
+  message();
+}
+async function begin(){
+  $('start').disabled=true;$('status').textContent='Puhelin tukee AR-mittausta.';
+  let session;
+  const depth={usagePreference:['cpu-optimized'],dataFormatPreference:['luminance-alpha','float32']};
+  try{
+    $('ar').classList.add('on');
+    session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test','dom-overlay'],domOverlay:{root:$('ar')},optionalFeatures:['anchors','plane-detection','depth-sensing'],depthSensing:depth});
+  }catch(e){
+    $('ar').classList.remove('on');$('start').disabled=false;
+    $('status').textContent='AR ei käynnistynyt: '+e.message+' Tarkista kameran lupa ja yritä uudelleen.';return;
+  }
+  /* c = nurkat: p nykyinen paikka (ankkuri voi korjata), raw paikka merkintähetkellä */
+  S={session,step:'floor',c:[],buf:[],floor:null,fy:null,fys:[],up:null,low:0,lowN:0,lowAck:false,a2:null,ceil:null,drift:null,driftRaw:null,
+     t0:performance.now(),last:0,frames:0,slow:0,lost:0,lostRun:0,resets:0,planes:0,shaky:0,auto:false,noAuto:false,nextAt:0,note:null,base:'',press:null,rej:0,dist:0,dnow:0};
+  session.addEventListener('end',finish);
+  try{
+    const gl=document.createElement('canvas').getContext('webgl',{xrCompatible:true,alpha:true});
+    if(!gl)throw Error('WebGL puuttuu.');
+    await gl.makeXRCompatible?.();
+    const layer=new XRWebGLLayer(session,gl);
+    await session.updateRenderState({baseLayer:layer});
+    const space=await session.requestReferenceSpace('local');
+    space.addEventListener?.('reset',()=>S&&S.resets++);
+    const viewer=await session.requestReferenceSpace('viewer');
+    const hits=await session.requestHitTestSource({space:viewer});
+    const P=painter(gl);
+    ui();
+    const loop=(t,f)=>{if(!S)return;session.requestAnimationFrame(loop);try{frame(t,f,gl,layer,space,hits,P)}catch(e){S.err=e.message;$('live').textContent='Virhe: '+e.message}};
+    session.requestAnimationFrame(loop);
+  }catch(e){if(S)S.err=e.message;$('status').textContent='AR-mittaus keskeytyi: '+e.message;session.end().catch(()=>{})}
+}
+function anchors(f,space){
+  for(const c of S.c){
+    if(c.a){const q=f.getPose(c.a.anchorSpace,space);if(q){const m=q.transform.matrix;c.p=[m[12],m[13],m[14]]}}
+    else if(c.wait){c.wait=false;
+      try{f.createAnchor(new XRRigidTransform({x:c.p[0],y:c.p[1],z:c.p[2]}),space).then(a=>{if(c.gone)a.delete();else c.a=a},()=>{})}catch{}}
+  }
+}
+/* Lattian korkeus tarkentuu mittauksen aikana, joten sitä luetaan joka ruudussa */
+function trackFloor(ys){
+  const near=ys.filter(y=>Math.abs(y-S.floor)<.15);
+  if(near.length){S.fys.push(near[0]);if(S.fys.length>30)S.fys.shift();S.fy=median(S.fys)}
+  const min=Math.min(...ys);
+  if(S.fy-min>.15&&S.fy-min<1.6)S.lowN++;else S.lowN=Math.max(0,S.lowN-1);
+  if(!S.low&&S.lowN>20){S.low=S.fy-min;ui()}
+}
+function frame(t,f,gl,layer,space,hits,P){
+  const now=performance.now();
+  if(S.last){S.frames++;if(t-S.last>50)S.slow++}
+  S.last=t;message();
+  gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);
+  gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const pose=f.getViewerPose(space);
+  if(!pose||pose.emulatedPosition){S.lost++;if(S.c.length)S.lostRun++;S.buf=[];$('live').textContent='Paikannus hukassa, liikuta puhelinta hitaasti';if(!S.press)$('mark').disabled=true;return}
+  if(f.detectedPlanes)S.planes=Math.max(S.planes,f.detectedPlanes.size);
+  anchors(f,space);
+  const m=pose.transform.matrix,o=[m[12],m[13],m[14]],d=[-m[8],-m[9],-m[10]],n=S.c.length;
+  const flat=f.getHitTestResults(hits).map(h=>h.getPose(space)?.transform.matrix).filter(q=>q&&level(q));
+  if(S.step!=='floor')trackFloor(flat.map(q=>q[13]));
+  let txt='–',val=null,far=false;
+  if(S.step==='floor'){
+    const q=flat.filter(q=>o[1]-q[13]>.5&&o[1]-q[13]<2.3).sort((a,b)=>a[13]-b[13])[0];
+    if(q){const up=o[1]-q[13];S.upNow=up;val=[q[12],q[13],q[14]];
+      txt='Puhelin '+fmt(up,0)+' cm lattiasta'+(up<1?' · onko tämä pöytä?':'');
+      if(S.buf.length&&Math.abs(median(S.buf.map(x=>x.p[1]))-q[13])>.03)S.buf=[]}
+    else txt='Etsitään lattiaa…';
+  }else if(S.step==='height'){
+    const c=S.a2||S.c[0].p,k=d[0]*d[0]+d[2]*d[2],s=k>1e-4?((c[0]-o[0])*d[0]+(c[2]-o[2])*d[2])/k:0;
+    const miss=Math.hypot(o[0]+d[0]*s-c[0],o[2]+d[2]*s-c[2]),y=o[1]+d[1]*s;
+    if(s>0&&miss<.15&&y-c[1]>1){val=[c[0],y,c[2]];txt=fmt(y-c[1])+' cm'}else txt='Tähtää nurkan A pystyviivaan';
+  }else{
+    const s=d[1]<-.05?(S.fy-o[1])/d[1]:-1;
+    if(s>.2&&s<8){val=[o[0]+d[0]*s,S.fy,o[2]+d[2]*s];S.dist=s;far=s>2.2;
+      txt=S.step==='close'||!n?'Valmis merkitsemään':name(n-1)+'–'+name(n)+': '+fmt(hyp(val,S.c[n-1].p),0)+' cm';
+      if(far)txt+=' · mene lähemmäs'}
+    else txt='Tähtää lattiaan';
+  }
+  if(val){S.buf.push({t:now,p:val});while(now-S.buf[0].t>(S.step==='floor'?1000:500))S.buf.shift()}else S.buf=[];
+  $('live').textContent=txt;
+  /* Painiketta ei muuteta painalluksen aikana, muuten selain hukkaa napautuksen */
+  if(!S.press)$('mark').disabled=!(S.buf.length>=5&&now-S.buf[0].t>(S.step==='floor'?700:300));
+  const col=far?RED:S.step==='floor'||steady(S.buf)?YEL:WHT;
+  const hideA=S.step==='close',pts=S.c.map(c=>c.p);
+  for(const v of pose.views){
+    if(val&&(S.step==='corner')&&f.getDepthInformation){try{const di=f.getDepthInformation(v);S.dnow=di?di.getDepthInMeters(.5,.5):0}catch{S.dnow=0}}
+    const w=layer.getViewport(v);gl.viewport(w.x,w.y,w.width,w.height);
+    P.begin(v.projectionMatrix,v.transform.inverse.matrix);
+    for(let i=hideA?2:1;i<n;i++)P.tri(strip(pts[i-1],pts[i],.012),WHT);
+    if(S.step==='height')P.tri(strip(pts[n-1],pts[0],.012),WHT);
+    if(S.step==='corner'&&n&&val)P.tri(strip(pts[n-1],val,.008),col);
+    pts.forEach((p,i)=>(i||!hideA)&&P.tri(ring(p,0,.035),YEL));
+    if(S.step==='height'){const c=S.a2||pts[0];P.tri(post(c,val?val[1]:c[1]+3,.01),val?YEL:WHT)}
+    else if(val){P.tri(ring(val,.055,.075),col);P.tri(ring(val,0,.008),col)}
+  }
+}
+const mid=b=>[0,1,2].map(i=>median(b.map(x=>x.p[i])));
+/* Paikallaan = ikkunan alku- ja loppupuolen mediaanit osuvat samaan kohtaan */
+function steady(b){
+  if(b.length<5)return false;
+  const h=b.length>>1,a=mid(b.slice(0,h)),z=mid(b.slice(h));
+  return Math.hypot(a[0]-z[0],a[1]-z[1],a[2]-z[2])<.01*Math.max(1,S.dist/1.5);
+}
+/* Piste otetaan ajalta ennen sormen osumista, jotta painallus ei siirrä sitä */
+function hold(t){
+  const b=S.buf.filter(x=>x.t<t-30&&x.t>t-(S.step==='floor'?1000:400));
+  return b.length?{p:mid(b),ok:S.step==='floor'||steady(b),dist:S.dist,depth:S.dnow,up:S.upNow}:null;
+}
+function press(e){if(S&&!$('mark').disabled)S.press=hold(e.timeStamp)||{none:true}}
+function release(){const s=S,p=s?.press;setTimeout(()=>{if(s&&s.press===p)s.press=null},80)}
+function mark(){
+  if(!S)return;
+  const h=S.press||hold(performance.now());S.press=null;
+  if(!h||h.none)return;
+  if(!h.ok&&++S.rej<3){say('Puhelin liikkui. Pidä se hetki paikallaan ja paina uudelleen.');return}
+  if(!h.ok)S.shaky++;
+  S.rej=0;
+  const p=h.p,n=S.c.length;
+  if(S.low&&!S.lowAck)S.lowAck=true;
+  if(S.step==='floor'){S.floor=S.fy=p[1];S.fys=[];S.up=h.up;S.low=S.lowN=0;S.lowAck=false;step('corner')}
+  else if(S.step==='corner'){
+    if(n&&hyp(p,S.c[n-1].p)<.1){ui();say('Sama kohta kuin edellinen. Siirry seuraavaan nurkkaan.');return}
+    if(n>=3&&!S.noAuto&&hyp(p,S.c[0].p)<NEAR){S.auto=true;step('close');say('Tämä on lähellä nurkkaa A, joten kierros suljettiin. Merkitse A vielä kerran. Jos tässä on eri nurkka, paina Kumoa.',9000);navigator.vibrate?.(30);return}
+    S.c.push({p,raw:p,wait:true,dist:h.dist,depth:h.depth>0?h.depth-h.dist:null});S.noAuto=false;step('corner')}
+  else if(S.step==='close'){S.drift=hyp(p,S.c[0].p);S.driftRaw=hyp(p,S.c[0].raw);S.a2=p;step('height');say(`Sijainti ajautui ${fmt(S.drift)} cm. `+STEP.height[1],9000)}
+  else{S.ceil=p[1]-(S.a2||S.c[0].p)[1];S.session.end()}
+  navigator.vibrate?.(30);
+}
+function undo(){
+  if(S.low&&!S.lowAck){S.c.forEach(drop);S.c=[];S.a2=S.drift=S.driftRaw=null;S.low=S.lowN=0;step('floor');return}
+  S.note=null;
+  if(S.step==='height'){S.a2=S.drift=S.driftRaw=null;step('close')}
+  else if(S.step==='close'){S.noAuto=S.auto;step('corner')}
+  else if(S.c.length){drop(S.c.pop());step('corner')}
+  else step('floor');
+}
+function drop(c){c.gone=true;c.wait=false;c.a?.delete()}
+function next(){
+  const t=performance.now();if(t-S.nextAt<600)return;S.nextAt=t;S.note=null;
+  if(S.step==='corner'){S.auto=false;step('close')}else if(S.step==='close')step('height');else S.session.end();
+}
+function finish(){
+  const s=S;S=null;$('ar').classList.remove('on');$('start').disabled=false;
+  if(!s)return;
+  if(s.c.length<3){$('status').textContent=s.err?'AR-mittaus keskeytyi: '+s.err:'Mittaus päättyi ennen kolmatta nurkkaa, joten tulosta ei syntynyt.';return}
+  const sec=(performance.now()-s.t0)/1000,ys=s.c.map(c=>c.raw[1]);
+  run={id:Date.now(),pts:s.c.map(c=>[c.p[0],0,c.p[2]]),raw:s.c.map(c=>[c.raw[0],0,c.raw[2]]),open:s.step==='corner',height:s.ceil,drift:s.drift,driftRaw:s.driftRaw,tape:[],tapeH:'',
+    info:{sek:Math.round(sec),fps:Math.round(s.frames/sec),hitaat:s.slow,hukassa:s.lost,katkos:s.lostRun,nollaukset:s.resets,tasot:s.planes,ankkurit:s.c.filter(c=>c.a).length,puhelin:s.up,lattiaero:Math.max(...ys)-Math.min(...ys),alempi:s.low||0,tarina:s.shaky,
+      tahtays:s.c.map(c=>c.dist),syvyysero:s.c.map(c=>c.depth).filter(x=>x!==null),ominaisuudet:[...(s.session.enabledFeatures||[])],laite:navigator.userAgent,virhe:s.err||''}};
+  const all=load();all.unshift(run);save(all.slice(0,30));show(run);
+}
+
+/* ---------- Tulokset ---------- */
+/* Jos mittaus keskeytyi ennen Valmis-painiketta, viimeistä seinää ei ole mitattu */
+const walls=(r,q=r.pts)=>q.map((p,i)=>({n:name(i)+'–'+name((i+1)%q.length),m:hyp(p,q[(i+1)%q.length])})).slice(0,r.open?-1:undefined);
+const area=r=>Math.abs(r.pts.reduce((s,p,i)=>{const q=r.pts[(i+1)%r.pts.length];return s+p[0]*q[2]-q[0]*p[2]},0)/2);
+const num=v=>{const n=parseFloat(String(v??'').replace(/\s/g,'').replace(',','.'));return n>0?n:null};
+const sign=v=>(v>-.05?'+':'−')+Math.abs(v).toFixed(1).replace('.',',')+' cm';
+function rows(r){const a=walls(r).map((w,i)=>({...w,k:i,t:num(r.tape[i])}));if(r.height)a.push({n:'Korkeus',m:r.height,k:'h',t:num(r.tapeH)});a.forEach(x=>x.e=x.t===null?null:x.m*100-x.t);return a}
+function plan(r){
+  const xs=r.pts.map(p=>p[0]),zs=r.pts.map(p=>p[2]),W=$('plan').clientWidth||360,H=280,pad=44;
+  const x0=Math.min(...xs),z0=Math.min(...zs),dx=Math.max(...xs)-x0||1,dz=Math.max(...zs)-z0||1,k=Math.min((W-2*pad)/dx,(H-2*pad)/dz);
+  const ox=(W-dx*k)/2,oz=(H-dz*k)/2,q=r.pts.map(p=>[ox+(p[0]-x0)*k,oz+(p[2]-z0)*k]);
+  const cx=q.reduce((s,p)=>s+p[0],0)/q.length,cz=q.reduce((s,p)=>s+p[1],0)/q.length;
+  $('plan').setAttribute('viewBox',`0 0 ${W} ${H}`);
+  $('plan').innerHTML=`<${r.open?'polyline':'polygon'} points="${q.map(p=>p.join()).join(' ')}" fill="${r.open?'none':'#fff4bd'}" stroke="#15130c" stroke-width="4" stroke-linejoin="round"/>`+q.map((p,i)=>{const l=Math.hypot(p[0]-cx,p[1]-cz)||1;return`<circle cx="${p[0]}" cy="${p[1]}" r="6" fill="#15130c"/><text x="${p[0]+(p[0]-cx)/l*22}" y="${p[1]+(p[1]-cz)/l*22+6}" text-anchor="middle" font-size="18" font-weight="700" fill="#15130c">${name(i)}</text>`}).join('');
+}
+function warn(r){
+  const i=r.info;let x='';
+  if(i.katkos>10)x+=' Paikannus katkesi mittauksen aikana, joten tulos voi olla väärä.';
+  if(i.alempi)x+=` Lattian alapuolella näkyi toinen taso ${fmt(i.alempi,0)} cm alempana, joten lattia saattoi olla väärin.`;
+  return x;
+}
+function show(r){
+  run=r;$('intro').hidden=true;$('result').hidden=false;
+  $('rtitle').textContent=r.demo?'Esimerkkitulos (keksityt luvut)':'Mittaus '+new Date(r.id).toLocaleString('fi-FI',{dateStyle:'short',timeStyle:'short'})+(r.open?' (keskeytyi)':'');
+  $('facts').textContent=(r.open?'Mittaus keskeytyi ennen Valmis-painiketta, joten viimeinen seinä ja pinta-ala puuttuvat. ':`Pinta-ala ${area(r).toFixed(1).replace('.',',')} m². `)+(r.drift===null?'Ajautumista ei mitattu.':`Paluu nurkkaan A heitti ${fmt(r.drift)} cm.`)+warn(r);
+  $('walls').innerHTML=rows(r).map(w=>`<div class="wall"><b>${w.n==='Korkeus'?'Kork.':w.n}</b><b>${fmt(w.m)}</b><input id="t${w.k}" inputmode="decimal" autocomplete="off" aria-label="${w.n} mittanauhalla, cm"><output id="e${w.k}"></output></div>`).join('');
+  rows(r).forEach(w=>{const i=$('t'+w.k);i.value=(w.k==='h'?r.tapeH:r.tape[w.k])??'';i.oninput=()=>{if(w.k==='h')r.tapeH=i.value;else r.tape[w.k]=i.value;keep();calc();history()}});
+  $('reuse').hidden=!prev();$('copied').textContent='';
+  plan(r);calc();history();scrollTo(0,0);
+}
+function keep(){if(run.demo)return;const a=load(),i=a.findIndex(x=>x.id===run.id);if(i>=0){a[i]=run;save(a)}}
+const prev=()=>run.demo||run.open?null:load().find(x=>x.id<run.id&&!x.open&&x.pts.length===run.pts.length&&(x.tape.some(num)||num(x.tapeH)));
+const stats=r=>{const e=rows(r).filter(x=>x.e!==null);if(!e.length)return null;const a=e.map(x=>Math.abs(x.e));return{n:a.length,avg:a.reduce((s,x)=>s+x,0)/a.length,max:Math.max(...a),pct:e.reduce((s,x)=>s+Math.abs(x.e)/x.t,0)/e.length*100}};
+const cm=v=>v.toFixed(1).replace('.',',');
+function calc(){
+  const rs=rows(run),st=stats(run);
+  rs.forEach(w=>{const o=$('e'+w.k);o.textContent=w.e===null?'–':sign(w.e)});
+  $('sum').innerHTML=st?`<strong>Keskivirhe ${cm(st.avg)} cm</strong>Suurin virhe ${cm(st.max)} cm, suhteellinen virhe keskimäärin ${cm(st.pct)} %. Mukana ${st.n}/${rs.length} mittaa.`:'Kirjoita mittanauhan luvut, niin näet virheen.';
+  const i=run.info,avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null,ta=avg(i.tahtays),sy=avg(i.syvyysero.map(Math.abs));
+  $('report').value=['Huonemittauskoe'+(run.demo?' (ESIMERKKI)':''),new Date(run.id).toLocaleString('fi-FI'),
+    ...rs.map(w=>`${w.n}: puhelin ${fmt(w.m)} cm, mittanauha ${w.t===null?'–':String(w.t).replace('.',',')}${w.t===null?'':' cm, ero '+sign(w.e)}`),
+    st?`Keskivirhe ${cm(st.avg)} cm, suurin ${cm(st.max)} cm, ${cm(st.pct)} %`:'Mittanauhalukuja ei ole',
+    ...(run.open?['KESKEYTYI ennen Valmis-painiketta, viimeinen seinä puuttuu']:[]),
+    `Ajautuminen: ${run.drift===null?'ei mitattu':fmt(run.drift)+' cm'}${run.driftRaw==null?'':' (ilman ankkureita '+fmt(run.driftRaw)+' cm)'}`,
+    ...(run.raw?[`Seinät ilman ankkureita: ${walls(run,run.raw).map(w=>fmt(w.m)).join(' / ')} cm, ankkureita ${i.ankkurit}/${run.pts.length}`]:[]),
+    ...(i.puhelin?[`Puhelin lattiaa merkittäessä ${fmt(i.puhelin,0)} cm korkeudella, lattiatason vaihtelu ${fmt(i.lattiaero)} cm`]:[]),
+    ...(i.tarina?[`Liikkeessä merkittyjä pisteitä: ${i.tarina}`]:[]),
+    `Tähtäysetäisyys keskimäärin: ${ta===null?'–':fmt(ta,0)+' cm'}`,
+    `Syvyystiedon ero tähtäykseen: ${sy===null?'ei syvyystietoa':fmt(sy)+' cm ('+i.syvyysero.length+' nurkkaa)'}`,
+    `Kesto ${i.sek} s, ${i.fps} kuvaa/s, hitaita ruutuja ${i.hitaat}, paikannus hukassa ${i.hukassa} ruutua (nurkkien aikana ${i.katkos??'–'}), nollauksia ${i.nollaukset}`,
+    `Tunnistettuja tasoja enintään: ${i.tasot}`,`Ominaisuudet: ${i.ominaisuudet.join(', ')||'selain ei kerro'}`,`Selain (Chrome ei kerro puhelimen mallia): ${i.laite}`,...(warn(run)?['Huom:'+warn(run)]:[]),...(i.virhe?['Virhe: '+i.virhe]:[])].join('\n');
+}
+function history(){
+  const a=load();$('hist').hidden=!a.length;
+  $('runs').replaceChildren(...a.map(r=>{const d=document.createElement('div'),s=document.createElement('span'),b=document.createElement('button'),x=document.createElement('button'),st=stats(r),g=document.createElement('span');
+    d.className='run';s.textContent=new Date(r.id).toLocaleString('fi-FI',{dateStyle:'short',timeStyle:'short'})+', '+r.pts.length+' nurkkaa'+(r.open?', keskeytyi':'')+(st?`, keskivirhe ${cm(st.avg)} cm`:', ei mittanauhalukuja');
+    b.textContent='Avaa';b.onclick=()=>show(r);x.textContent='Poista';x.onclick=()=>{if(!x.dataset.ok){x.dataset.ok=1;x.textContent='Poistetaanko?';setTimeout(()=>{delete x.dataset.ok;x.textContent='Poista'},4000);return}save(load().filter(y=>y.id!==r.id));if(run?.id===r.id)home();history()};
+    g.className='row';g.style.margin='0';g.append(b,x);d.append(s,g);return d}));
+}
+function home(){run=null;$('result').hidden=true;$('intro').hidden=false;history();scrollTo(0,0)}
+
+$('start').onclick=begin;$('mark').onclick=mark;$('mark').onpointerdown=press;$('mark').onpointerup=$('mark').onpointercancel=release;$('undo').onclick=()=>S&&undo();$('next').onclick=()=>S&&next();
+$('quit').onclick=()=>S&&S.session.end();$('again').onclick=home;
+$('reuse').onclick=()=>{
+  const p=prev();if(!p)return;
+  const a=walls(run),b=walls(p);
+  if(a.some((w,i)=>Math.abs(w.m-b[i].m)>.3)){$('copied').textContent='Edellinen mittaus ei vastaa tätä. Aloita samasta nurkasta ja kierrä samaan suuntaan.';return}
+  a.forEach((w,i)=>{if(!num(run.tape[i]))run.tape[i]=p.tape[i]??''});if(!num(run.tapeH))run.tapeH=p.tapeH;
+  keep();show(run);$('copied').textContent='Tyhjiin kohtiin haettiin edellisen mittauksen luvut.';
+};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('report').value);$('copied').textContent='Raportti kopioitu.'}catch{$('report').focus();$('report').select();$('copied').textContent='Kopiointi estettiin. Raportti on valittuna alla, kopioi se itse.'}};
+$('demo').onclick=()=>show({demo:true,id:Date.now(),pts:[[0,0,0],[4.23,0,.03],[4.2,0,3.14],[-.02,0,3.11]],height:2.53,drift:.034,tape:['420','312','421','310'],tapeH:'250',info:{sek:74,fps:30,hitaat:4,hukassa:0,nollaukset:0,tasot:3,tahtays:[1.6,1.7,1.5,1.7],syvyysero:[.04,-.06,.05],ominaisuudet:[],laite:'esimerkki',virhe:''}});
+addEventListener('resize',()=>run&&plan(run));
+check();history();
+}
+</script></body></html>
