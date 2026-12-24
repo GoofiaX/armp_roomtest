@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Avaa ladattu sivu</title>
+<style>
+:root{color-scheme:light;--tape:#ffd21f;--ink:#15130c;--line:#d9d5c6;--bad:#c4260b}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 system-ui,Roboto,sans-serif}
+header{background:var(--tape);padding:24px 20px 16px}
+header>*,main{max-width:680px;margin-inline:auto}
+h1{font-size:32px;line-height:1.1;margin:0 0 8px}
+p{margin:0 0 12px}
+header p{margin:0}
+main{padding:20px 20px 60px}
+button,.pick{display:block;width:100%;font:600 17px/1.3 system-ui,Roboto,sans-serif;min-height:56px;padding:14px 18px;margin:0 0 12px;border:2px solid var(--ink);border-radius:8px;background:#fff;color:var(--ink);text-align:center;overflow-wrap:anywhere}
+.main{background:var(--ink);color:#fff}
+.pick input{position:absolute;width:1px;height:1px;opacity:0}
+button:focus-visible,.pick:focus-within{outline:3px solid #0a62d0;outline-offset:2px}
+#saved{border-bottom:1px solid var(--line);margin:0 0 20px;padding:0 0 8px}
+#saved small{display:block;font-size:14px;margin:-4px 0 14px}
+#note{font-weight:600}
+.bad{color:var(--bad)}
+</style></head><body>
+<header>
+<h1>Avaa ladattu sivu</h1>
+<p>Valitse puhelimeesi ladattu HTML-tiedosto. Se avautuu tähän ja voi käyttää kameraa ja AR:ää, kun annat luvan.</p>
+</header>
+<main>
+<div id="saved" hidden>
+<button class="main" id="again"></button>
+<small id="info"></small>
+<button id="forget">Poista tallennettu tiedosto</button>
+</div>
+<label class="pick main" id="pick"><input type="file" id="file" accept=".html,.htm,text/html"><span id="pickText">Valitse tiedosto</span></label>
+<p id="note" role="status" hidden></p>
+<p>Avaa vain tiedosto, jonka tunnet.</p>
+<p>Tiedosto pysyy puhelimessasi, eikä sitä lähetetä mihinkään. Selain muistaa sen, joten seuraavalla kerralla se aukeaa yhdellä painalluksella, myös ilman internetiä.</p>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), LIMIT = 80e6;
+  const say = (text, bad) => { $('note').hidden = !text; $('note').textContent = text; $('note').className = bad ? 'bad' : ''; };
+  const store = (mode, act) => new Promise((ok, no) => {
+    const open = indexedDB.open('avaa', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('files');
+    open.onerror = () => no(open.error);
+    open.onsuccess = () => {
+      const db = open.result, t = db.transaction('files', mode), r = act(t.objectStore('files'));
+      t.oncomplete = () => { db.close(); ok(r.result); };
+      t.onabort = t.onerror = () => { db.close(); no(t.error); };
+    };
+  });
+  // The chosen page replaces this one but keeps this https address, which is what camera and AR permissions need.
+  function run(text) {
+    document.open();
+    document.write(text);
+    document.close();
+  }
+  const isPage = text => /<!doctype html|<html/i.test(text.slice(0, 2000));
+  $('file').onchange = async e => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    if (f.size > LIMIT) return say('Tiedosto on liian suuri.', true);
+    say('Avataan…');
+    let text;
+    try { text = await f.text(); } catch { return say('Tiedostoa ei voitu lukea. Lataa se uudelleen ja yritä sitten uudestaan.', true); }
+    if (!isPage(text)) return say('Tämä ei ole HTML-sivu. Valitse tiedosto, jonka nimen lopussa on .html.', true);
+    try { await store('readwrite', s => s.put({ name: f.name, size: f.size, time: Date.now(), text }, 'last')); } catch { /* it still opens, it is only not remembered */ }
+    run(text);
+  };
+  $('again').onclick = async () => {
+    say('Avataan…');
+    let f;
+    try { f = await store('readonly', s => s.get('last')); } catch { /* handled below */ }
+    if (f) return run(f.text);
+    $('saved').hidden = true;
+    say('Tallennettua tiedostoa ei löytynyt. Valitse se uudelleen.', true);
+  };
+  $('forget').onclick = async () => {
+    try { await store('readwrite', s => s.delete('last')); } catch { return say('Tiedostoa ei voitu poistaa.', true); }
+    $('saved').hidden = true;
+    $('pick').classList.add('main');
+    $('pickText').textContent = 'Valitse tiedosto';
+    say('Tallennettu tiedosto poistettiin.');
+  };
+  store('readonly', s => s.get('last')).then(f => {
+    if (!f) return;
+    $('again').textContent = `Avaa ${f.name}`;
+    const size = f.size < 1e6 ? `${Math.ceil(f.size / 1e3)} kt` : `${(f.size / 1e6).toLocaleString('fi', { maximumFractionDigits: 1 })} Mt`;
+    $('info').textContent = `${size}, tallennettu ${new Date(f.time).toLocaleString('fi', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
+    $('saved').hidden = false;
+    $('pick').classList.remove('main');
+    $('pickText').textContent = 'Valitse toinen tiedosto';
+  }, () => {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body></html>
